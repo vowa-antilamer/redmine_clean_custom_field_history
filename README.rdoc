@@ -1,0 +1,88 @@
+= Clean Custom Field History Plugin
+
+Плагин для Redmine, который автоматически очищает историю изменений (JournalDetail)
+для выбранных пользовательских полей задач, оставляя только последнее изменение для каждого поля.
+
+Автор::  Владимир Терёхин
+Версия::  0.2.0
+Redmine::  5.x – 6.x
+Ruby::     3.2+
+Rails::    7.2+
+
+== 📌 Назначение
+
+Redmine хранит все изменения пользовательских полей в истории задач (таблица +journal_details+),
+что со временем раздувает базу данных и замедляет работу.
+
+Плагин решает это автоматически:
+
+* Позволяет выбрать в настройках, какие поля очищать.
+* После каждого изменения задачи в Sidekiq ставится задание очистки.
+* В истории остаётся только последнее изменение для выбранных полей.
+
+== ⚙️ Установка
+
+1. Перейдите в каталог плагинов Redmine:
+
+    cd /path/to/redmine/plugins
+
+2. Клонируйте репозиторий:
+
+    git clone https://github.com/vowa-antilamer/redmine_clean_custom_field_history.git clean_custom_field_history
+
+3. Перезапустите Redmine (через `touch tmp/restart.txt` или `systemctl restart redmine`).
+
+4. Убедитесь, что плагин появился:
+   
+    Администрирование → Плагины → Clean Custom Field History Plugin
+
+== 🧠 Настройка
+
+1. Откройте:
+   
+    Администрирование → Плагины → Clean Custom Field History Plugin → Настройки
+
+2. В левой таблице будут отображены все доступные пользовательские поля.
+3. Перенесите нужные в правую таблицу — именно для них будет выполняться очистка.
+4. Сохраните настройки.
+
+== 🧵 Очистка выполняется асинхронно
+
+* Для фоновой обработки используется ActiveJob → Sidekiq.
+* Убедитесь, что Sidekiq запущен и очередь *default* активна.
+
+Пример команды запуска:
+
+    bundle exec sidekiq -C config/sidekiq.yml -q default,5 
+== 🔍 Логи
+
+В процессе работы плагин пишет в `log/production.log`:
+
+    [CleanCustomFieldHistory] Issue 1234: Total 5 journal_details, kept 1, removed 4 for custom_field 12
+
+Ошибки будут помечены как:
+
+    [CleanCustomFieldHistory] Failed for issue 1234: ...
+
+== 🧩 Архитектура
+
+Плагин состоит из двух ключевых компонентов:
+
+* `CleanCustomFieldHistoryPatch` — патчит модель Journal, добавляя хук `after_commit`
+  для постановки фонового задания.
+* `CleanCustomFieldHistoryJob` — ActiveJob, который выполняет очистку.
+
+== 🚀 Удаление
+
+Для удаления:
+
+1. Удалите папку `plugins/clean_custom_field_history`.
+2. Перезапустите Redmine.
+
+== 🧾 Лицензия
+
+MIT License
+
+Copyright (c) 2025, Владимир Терёхин
+
+
